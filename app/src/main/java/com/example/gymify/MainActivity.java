@@ -279,11 +279,13 @@ public class MainActivity extends AppCompatActivity {
         tvDebug.setText("AI Coach is formulating your feedback...");
         List<String> summary = recorder.getSummaryFeatures();
         
-        String myPrompt = "Role: You are an encouraging human fitness coach. \n" +
-                "Instruction: Analyze the workout data below for " + exerciseName + ". \n" +
-                "Constraint: Speak in natural, plain English. Do NOT list raw numbers or coordinates. \n" +
-                "Goal: Give 2 brief sentences. First, comment on movement depth/extension. Second, give one actionable tip for improvement. \n" +
-                "Max length: 40 words. \n\n" +
+        // Final Unrestricted Strict Prompt with 1-minute read time constraint
+        String myPrompt = "Role: You are a professional fitness drill sergeant. \n" +
+                "Instruction: Critically analyze the workout data for " + exerciseName + ". \n" +
+                "Constraint: Be blunt, direct, and detailed. Do NOT use raw numbers or coordinates. Focus entirely on flaws and technical errors. \n" +
+                "Goal: Provide a comprehensive critique. First, point out all identified form weaknesses or incomplete ranges of motion. Second, provide specific, actionable, and mandatory corrections for each error. \n" +
+                "Output: Speak in natural, authoritative English. \n" +
+                "Time Constraint: The response must be readable within one minute. \n\n" +
                 "Workout Statistics: " + summary.toString();
 
         AIFeedbackService.postPrompt(myPrompt, new AIFeedbackService.FeedbackCallback() {
