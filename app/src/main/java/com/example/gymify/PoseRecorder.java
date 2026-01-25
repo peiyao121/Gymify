@@ -1,22 +1,18 @@
 package com.example.gymify;
 
-import com.google.mlkit.vision.pose.Pose;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * 由 Member A (你) 负责的类
- * 采用 Singleton 模式，确保全局唯一录制流
+ * 核心数据存储器：负责收集每一帧的特征数据并进行统计分析
  */
 public class PoseRecorder {
     private static PoseRecorder instance;
-    
-    // 使用预分配或高效集合，避免高频 GC
-    // 在实际生产中，建议使用更高效的结构或固定大小的数组缓存
-    private List<Pose> sessionData;
+    private final List<FrameData> frameList;
 
     private PoseRecorder() {
-        sessionData = new ArrayList<>(1000); // 预分配空间
+        frameList = new ArrayList<>(1000);
     }
 
     public static synchronized PoseRecorder getInstance() {
@@ -26,22 +22,55 @@ public class PoseRecorder {
         return instance;
     }
 
+    public void record(FrameData data) {
+        if (data != null) {
+            frameList.add(data);
+        }
+    }
+
     /**
-     * 高效录制方法
-     * 性能要求：Zero-Allocation 或极低开销
+     * 获取汇总特征值，供 AI 分析使用
      */
-    public void record(Pose pose) {
-        if (pose == null) return;
+    public List<String> getSummaryFeatures() {
+        List<String> summary = new ArrayList<>();
+        if (frameList.isEmpty()) return summary;
+
+        double sumTroughAngle = 0;
+        int troughCount = 0;
+        double sumPeakAngle = 0;
+        int peakCount = 0;
+        float shoulderYSum = 0;
         
-        // 核心优化思路：
-        // 1. 避免在此时创建任何新对象
-        // 2. 仅引用 Pose 对象，不进行深拷贝（除非必要）
-        sessionData.add(pose);
-        
-        // 当达到一定数量时，可以异步写入磁盘
+        for (FrameData frame : frameList) {
+            if (frame.leftElbowAngle < 100) { 
+                sumTroughAngle += (frame.leftElbowAngle + frame.rightElbowAngle) / 2.0;
+                troughCount++;
+            } else if (frame.leftElbowAngle > 130) {
+                sumPeakAngle += (frame.leftElbowAngle + frame.rightElbowAngle) / 2.0;
+                peakCount++;
+            }
+            shoulderYSum += (frame.leftShoulderY + frame.rightShoulderY) / 2.0f;
+        }
+
+        if (troughCount > 0) summary.add(String.format(Locale.US, "AvgTroughAngle:%.1f", sumTroughAngle / troughCount));
+        if (peakCount > 0) summary.add(String.format(Locale.US, "AvgPeakAngle:%.1f", sumPeakAngle / peakCount));
+        summary.add(String.format(Locale.US, "AvgShoulderY:%.3f", shoulderYSum / (frameList.isEmpty() ? 1 : frameList.size())));
+
+        return summary;
+    }
+
+    /**
+     * 获取所有帧的 JSON 格式数据列表
+     */
+    public List<String> getAllFramesAsJsonList() {
+        List<String> jsonList = new ArrayList<>();
+        for (FrameData frame : frameList) {
+            jsonList.add(frame.toString());
+        }
+        return jsonList;
     }
 
     public void clear() {
-        sessionData.clear();
+        frameList.clear();
     }
 }
