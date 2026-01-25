@@ -16,11 +16,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * AI 服务类：基于官方提供的高位下拉大赛专用配置
+ * AI Service Class: Handles API communication based on the official competition configuration.
  */
 public class AIFeedbackService {
 
-    // --- 官方提供的正确配置 ---
+    // --- Official Competition Configuration ---
     private static final String API_URL = "https://gemma-3-27b-3ca9s.paas.ai.telus.com/v1/completions";
     private static final String API_KEY = "dc8704d41888afb2b889a8ebac81d12f";
     private static final String MODEL_NAME = "google/gemma-3-27b-it";
@@ -33,6 +33,9 @@ public class AIFeedbackService {
         void onFailure(String error);
     }
 
+    /**
+     * Sends the prompt to the AI and executes the callback on the main thread.
+     */
     public static void postPrompt(String fullPrompt, FeedbackCallback callback) {
         executor.execute(() -> {
             try {
@@ -54,11 +57,11 @@ public class AIFeedbackService {
         conn.setRequestProperty("Authorization", "Bearer " + API_KEY);
         conn.setDoOutput(true);
 
-        // 构建官方要求的 JSON 请求体
+        // Build the official OpenAI-compatible JSON payload
         JSONObject jsonBody = new JSONObject();
         jsonBody.put("model", MODEL_NAME);
         jsonBody.put("prompt", prompt);
-        jsonBody.put("max_tokens", 300); // 官方建议 300
+        jsonBody.put("max_tokens", 300);
 
         try (OutputStream os = conn.getOutputStream()) {
             byte[] input = jsonBody.toString().getBytes(StandardCharsets.UTF_8);
@@ -87,14 +90,14 @@ public class AIFeedbackService {
 
     private static String parseResponse(String jsonResponse) {
         try {
-            // 解析官方 Completions 接口格式：choices[0].text
+            // Parse OpenAI completions format: choices[0].text
             JSONObject jsonObject = new JSONObject(jsonResponse);
             return jsonObject.getJSONArray("choices")
                     .getJSONObject(0)
                     .getString("text")
                     .trim();
         } catch (Exception e) {
-            return "解析错误: " + jsonResponse;
+            return "Parsing error: " + jsonResponse;
         }
     }
 }
