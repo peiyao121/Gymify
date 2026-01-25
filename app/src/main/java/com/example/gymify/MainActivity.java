@@ -56,7 +56,7 @@ public class MainActivity extends AppCompatActivity {
 
     private SimpleRepCounter repCounter;
     private PoseRecorder recorder;
-    private boolean isRecording = true;
+    private boolean isRecording = false; // Changed to false by default
     private String selectedExerciseName = "No exercise selected";
 
     private int currentImageWidth = 0;
@@ -132,7 +132,7 @@ public class MainActivity extends AppCompatActivity {
                         recorder.clear();
                         repCounter.reset();
                         
-                        isRecording = true;
+                        isRecording = true; // Start recognition only after selection
                         tvDebug.setText("New session started. Ready!");
                     })
                     .show();
@@ -143,9 +143,11 @@ public class MainActivity extends AppCompatActivity {
             if (tts != null && tts.isSpeaking()) tts.stop();
             repCounter.reset();
             recorder.clear();
-            isRecording = true;
+            isRecording = false; // Stop recognition on reset
+            selectedExerciseName = "No exercise selected";
+            tvCurrentExercise.setText(selectedExerciseName);
             runOnUiThread(() -> {
-                tvDebug.setText("Data reset. Ready to go!");
+                tvDebug.setText("Data reset. Please select an exercise.");
                 Toast.makeText(this, "Reset Successful", Toast.LENGTH_SHORT).show();
             });
         });
@@ -215,6 +217,14 @@ public class MainActivity extends AppCompatActivity {
                 imageAnalysis.setAnalyzer(cameraExecutor, imageProxy -> {
                     currentImageWidth = imageProxy.getWidth();
                     currentImageHeight = imageProxy.getHeight();
+                    
+                    // Only process AI if an exercise is selected and we are recording
+                    if (!isRecording) {
+                        if (graphicOverlay != null) graphicOverlay.updatePose(null); // Clear overlay
+                        imageProxy.close();
+                        return;
+                    }
+
                     if (graphicOverlay != null) graphicOverlay.setImageSourceInfo(currentImageWidth, currentImageHeight);
                     
                     android.media.Image mediaImage = imageProxy.getImage();
@@ -249,7 +259,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void finishWorkout() {
-        // FIX: Check if we actually recorded anything before showing the dialog
+        // Check if we actually recorded anything before showing the dialog
         if (recorder.getSummaryFeatures().isEmpty()) {
             Toast.makeText(this, "No workout data captured yet!", Toast.LENGTH_SHORT).show();
             return;
