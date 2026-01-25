@@ -75,10 +75,9 @@ public class MainActivity extends AppCompatActivity {
         Button btnSelectExercise = findViewById(R.id.btnSelectExercise);
         Button btnRestart = findViewById(R.id.btnRestart); 
 
-        // --- NEW: Handle System Bars (Status Bar & Navigation Bar) for full-screen display ---
+        // Handle System Bars
         ViewCompat.setOnApplyWindowInsetsListener(header, (v, windowInsets) -> {
             Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
-            // Apply the status bar height as top padding to prevent UI from overlapping
             v.setPadding(v.getPaddingLeft(), insets.top, v.getPaddingRight(), v.getPaddingBottom());
             return windowInsets;
         });
@@ -88,7 +87,7 @@ public class MainActivity extends AppCompatActivity {
 
         initTTS();
 
-        // 2. Exercise Selection Logic
+        // 2. Exercise Selection
         String[] exercises = {"Lat Pulldown", "Bicep Curls", "Shoulder Press"};
         btnSelectExercise.setOnClickListener(v -> {
             new AlertDialog.Builder(this)
@@ -101,16 +100,14 @@ public class MainActivity extends AppCompatActivity {
                     .show();
         });
 
-        // 3. Reset Logic (Restart)
+        // 3. Reset Logic
         btnRestart.setOnClickListener(v -> {
-            if (tts != null && tts.isSpeaking()) {
-                tts.stop();
-            }
+            if (tts != null && tts.isSpeaking()) tts.stop();
             repCounter.reset();
             recorder.clear();
             isRecording = true;
             runOnUiThread(() -> {
-                tvDebug.setText("Data reset. Please start exercise.");
+                tvDebug.setText("Data reset. Ready to go!");
                 Toast.makeText(this, "Reset Successful", Toast.LENGTH_SHORT).show();
             });
         });
@@ -141,9 +138,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void initTTS() {
         tts = new TextToSpeech(this, status -> {
-            if (status == TextToSpeech.SUCCESS) {
-                tts.setLanguage(Locale.US);
-            }
+            if (status == TextToSpeech.SUCCESS) tts.setLanguage(Locale.US);
         });
     }
 
@@ -174,9 +169,8 @@ public class MainActivity extends AppCompatActivity {
                 imageAnalysis.setAnalyzer(cameraExecutor, imageProxy -> {
                     currentImageWidth = imageProxy.getWidth();
                     currentImageHeight = imageProxy.getHeight();
-                    if (graphicOverlay != null) {
-                        graphicOverlay.setImageSourceInfo(currentImageWidth, currentImageHeight);
-                    }
+                    if (graphicOverlay != null) graphicOverlay.setImageSourceInfo(currentImageWidth, currentImageHeight);
+                    
                     android.media.Image mediaImage = imageProxy.getImage();
                     if (mediaImage != null) {
                         long frameTimestamp = System.currentTimeMillis();
@@ -209,25 +203,29 @@ public class MainActivity extends AppCompatActivity {
         isRecording = false;
         new AlertDialog.Builder(this)
                 .setTitle("Workout Finished")
-                .setMessage("Current Exercise: " + selectedExerciseName + "\nData collection complete. Analyze and read feedback?")
+                .setMessage("Data collection complete. Analyze and hear your feedback?")
                 .setPositiveButton("Analyze", (dialog, which) -> requestAiFeedback(selectedExerciseName))
                 .setCancelable(false)
                 .show();
     }
 
     private void requestAiFeedback(String exerciseName) {
-        tvDebug.setText("AI Coach is analyzing and preparing to read...");
+        tvDebug.setText("AI Coach is formulating your feedback...");
         List<String> summary = recorder.getSummaryFeatures();
-        String myPrompt = "You are a professional fitness coach. Please give concise advice based on the following data, speak the main points directly.\n" +
-                "Exercise: " + exerciseName + "\n" +
-                "Data: " + summary.toString() + "\n" +
-                "Please respond in English, limit the word count to under 50 words for easy reading.";
+        
+        // Revised Prompt: Focusing on natural human-like feedback instead of raw data reporting
+        String myPrompt = "Role: You are an encouraging human fitness coach. \n" +
+                "Instruction: Analyze the workout data below for " + exerciseName + ". \n" +
+                "Constraint: Speak in natural, plain English. Do NOT list raw numbers or coordinates. \n" +
+                "Goal: Give 2 brief sentences. First, comment on movement depth/extension. Second, give one actionable tip for improvement. \n" +
+                "Max length: 40 words. \n\n" +
+                "Workout Statistics: " + summary.toString();
 
         AIFeedbackService.postPrompt(myPrompt, new AIFeedbackService.FeedbackCallback() {
             @Override
             public void onSuccess(String feedback) {
                 runOnUiThread(() -> {
-                    tvDebug.setText("AI Coach Feedback:\n" + feedback);
+                    tvDebug.setText("Coach Feedback:\n" + feedback);
                     speak(feedback);
                     recorder.clear();
                 });
@@ -241,10 +239,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        if (tts != null) {
-            tts.stop();
-            tts.shutdown();
-        }
+        if (tts != null) { tts.stop(); tts.shutdown(); }
         super.onDestroy();
     }
 
