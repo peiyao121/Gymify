@@ -62,6 +62,9 @@ public class MainActivity extends AppCompatActivity {
     private int currentImageWidth = 0;
     private int currentImageHeight = 0;
 
+    // Track current camera lens
+    private int lensFacing = CameraSelector.LENS_FACING_BACK;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -77,6 +80,7 @@ public class MainActivity extends AppCompatActivity {
         Button btnFinish = findViewById(R.id.btnFinish);
         Button btnSelectExercise = findViewById(R.id.btnSelectExercise);
         Button btnRestart = findViewById(R.id.btnRestart); 
+        Button btnFlipCamera = findViewById(R.id.btnFlipCamera);
 
         // Handle System Bars
         ViewCompat.setOnApplyWindowInsetsListener(header, (v, windowInsets) -> {
@@ -138,6 +142,14 @@ public class MainActivity extends AppCompatActivity {
                 tvDebug.setText("Data reset. Ready to go!");
                 Toast.makeText(this, "Reset Successful", Toast.LENGTH_SHORT).show();
             });
+        });
+
+        // Flip Camera Logic
+        btnFlipCamera.setOnClickListener(v -> {
+            lensFacing = (lensFacing == CameraSelector.LENS_FACING_BACK) 
+                         ? CameraSelector.LENS_FACING_FRONT 
+                         : CameraSelector.LENS_FACING_BACK;
+            startCamera(); // Restart camera with new lens
         });
 
         // 4. Listen for Keyframes
@@ -212,7 +224,11 @@ public class MainActivity extends AppCompatActivity {
                     }
                 });
 
-                CameraSelector cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA;
+                // Use the tracked lensFacing
+                CameraSelector cameraSelector = new CameraSelector.Builder()
+                        .requireLensFacing(lensFacing)
+                        .build();
+
                 cameraProvider.unbindAll();
                 cameraProvider.bindToLifecycle(this, cameraSelector, preview, imageAnalysis);
             } catch (ExecutionException | InterruptedException e) {
