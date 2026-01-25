@@ -75,6 +75,6 @@ public class SimpleRepCounter {
         if (result > 180) {
             result = 360.0 - result;
         }
-        return result;
+        return result
     }
 }
