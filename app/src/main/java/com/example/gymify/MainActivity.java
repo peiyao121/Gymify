@@ -67,7 +67,7 @@ public class MainActivity extends AppCompatActivity {
         
         Button btnFinish = findViewById(R.id.btnFinish);
         Button btnSelectExercise = findViewById(R.id.btnSelectExercise);
-        Button btnRestart = findViewById(R.id.btnRestart); // 新增：绑定 Restart 按钮
+        Button btnRestart = findViewById(R.id.btnRestart); 
 
         recorder = PoseRecorder.getInstance();
         repCounter = new SimpleRepCounter();
@@ -89,6 +89,9 @@ public class MainActivity extends AppCompatActivity {
 
         // 3. 重置逻辑 (Restart)
         btnRestart.setOnClickListener(v -> {
+            if (tts != null && tts.isSpeaking()) {
+                tts.stop();
+            }
             repCounter.reset();
             recorder.clear();
             isRecording = true;
@@ -108,7 +111,6 @@ public class MainActivity extends AppCompatActivity {
 
         btnFinish.setOnClickListener(v -> finishWorkout());
 
-        // 5. AI 与 相机初始化
         PoseDetectorOptions options = new PoseDetectorOptions.Builder()
                 .setDetectorMode(PoseDetectorOptions.STREAM_MODE)
                 .build();
@@ -130,9 +132,21 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * 核心：在朗读前清洗 Markdown 标识符
+     */
+    private String cleanTextForSpeech(String text) {
+        if (text == null) return "";
+        // 正则表达式：删除所有的星号(*)、井号(#)、下划线(_)、减号(-)开头等
+        return text.replaceAll("[\\*#_\\-]", "") 
+                   .replaceAll("\\s+", " ") // 合并多余空格
+                   .trim();
+    }
+
     private void speak(String text) {
         if (tts != null) {
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "GymAI_Feedback");
+            String cleanText = cleanTextForSpeech(text);
+            tts.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, "GymAI_Feedback");
         }
     }
 
