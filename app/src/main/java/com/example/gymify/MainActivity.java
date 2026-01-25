@@ -2,10 +2,13 @@ package com.example.gymify;
 
 import android.Manifest;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -88,12 +91,37 @@ public class MainActivity extends AppCompatActivity {
         initTTS();
 
         // 2. Exercise Selection
-        String[] exercises = {"Lat Pulldown", "Bicep Curls", "Shoulder Press"};
+        String[] exercises = {
+                "Lat Pulldown",
+                "Bicep Curls (not currently supported)",
+                "Shoulder Press (not currently supported)"
+        };
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.select_dialog_item, exercises) {
+            @Override
+            public boolean isEnabled(int position) {
+                return position == 0; // Only Lat Pulldown is enabled
+            }
+
+            @NonNull
+            @Override
+            public View getView(int position, View convertView, @NonNull ViewGroup parent) {
+                View view = super.getView(position, convertView, parent);
+                TextView tv = (TextView) view.findViewById(android.R.id.text1);
+                if (position > 0) {
+                    tv.setTextColor(Color.GRAY);
+                } else {
+                    tv.setTextColor(Color.BLACK);
+                }
+                return view;
+            }
+        };
+
         btnSelectExercise.setOnClickListener(v -> {
             new AlertDialog.Builder(this)
                     .setTitle("Select Exercise")
-                    .setItems(exercises, (dialog, which) -> {
-                        selectedExerciseName = exercises[which];
+                    .setAdapter(adapter, (dialog, which) -> {
+                        selectedExerciseName = "Lat Pulldown";
                         tvCurrentExercise.setText("Current: " + selectedExerciseName);
                         isRecording = true;
                     })
