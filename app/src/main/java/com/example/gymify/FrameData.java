@@ -5,8 +5,8 @@ import com.google.mlkit.vision.pose.PoseLandmark;
 import java.util.Locale;
 
 /**
- * 每一帧的特征数据记录类
- * 优化：使用双肩中点替代鼻子，以支持背面拍摄
+ * Data class for recording movement features of a single frame.
+ * Optimized to use shoulder midpoint (CX) for stability analysis, supporting back-view filming.
  */
 public class FrameData {
     public long timestamp;
@@ -17,7 +17,7 @@ public class FrameData {
     public float leftShoulderY;
     public float rightShoulderY;
     
-    // 核心稳定性特征：记录身体中心线（双肩中点）的 X 轴
+    // Core stability feature: X-coordinate of the body centerline (midpoint between shoulders)
     public float centerX; 
 
     public FrameData(long timestamp, Pose pose, int width, int height) {
@@ -32,23 +32,22 @@ public class FrameData {
             PoseLandmark rElbow = pose.getPoseLandmark(PoseLandmark.RIGHT_ELBOW);
             PoseLandmark rWrist = pose.getPoseLandmark(PoseLandmark.RIGHT_WRIST);
 
-            // 1. 计算角度
+            // 1. Calculate angles
             this.leftElbowAngle = calculateAngle(lShoulder, lElbow, lWrist);
             this.rightElbowAngle = calculateAngle(rShoulder, rElbow, rWrist);
 
-            // 2. 提取归一化坐标
+            // 2. Extract normalized coordinates
             this.leftWristY = normalize(lWrist, height, false);
             this.rightWristY = normalize(rWrist, height, false);
             this.leftShoulderY = normalize(lShoulder, height, false);
             this.rightShoulderY = normalize(rShoulder, height, false);
 
-            // 3. 关键改进：使用双肩中点作为身体中心 (Center X)
-            // 无论正拍还是背拍，肩膀中点都是判断身体是否歪斜的最佳参考
+            // 3. Body stability: use shoulder midpoint as the body center (CX)
             if (lShoulder != null && rShoulder != null) {
                 float midX = (lShoulder.getPosition().x + rShoulder.getPosition().x) / 2.0f;
                 this.centerX = midX / width;
             } else {
-                this.centerX = 0.5f; // 默认居中
+                this.centerX = 0.5f; // Default center
             }
         }
     }
@@ -72,7 +71,6 @@ public class FrameData {
 
     @Override
     public String toString() {
-        // 保持 JSON Key 为 "nx" (或者改为 "cx")，为了不破坏 AI 接口，我们可以暂存为 "cx" 并备注
         return String.format(Locale.US,
             "{\"t\":%d,\"la\":%.1f,\"ra\":%.1f,\"lwy\":%.3f,\"rwy\":%.3f,\"lsy\":%.3f,\"rsy\":%.3f,\"cx\":%.3f}",
             timestamp, leftElbowAngle, rightElbowAngle, leftWristY, rightWristY, leftShoulderY, rightShoulderY, centerX);

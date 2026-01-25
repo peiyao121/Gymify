@@ -7,7 +7,7 @@ public class SimpleRepCounter {
     private int repCount = 0;
     private boolean isDown = false;
 
-    // 140/100 阈值
+    // Thresholds: 140/100 degrees
     private static final double EXTENDED_THRESHOLD = 140.0; 
     private static final double FLEXED_THRESHOLD = 100.0;   
 
@@ -20,6 +20,9 @@ public class SimpleRepCounter {
     private double maxAvgAngleObserved = 0.0;
 
     public interface OnKeyFrameListener {
+        /**
+         * Triggered when a complete rep is finished, returning the best peak and trough poses.
+         */
         void onRepDataCaptured(Pose peak, long peakTime, Pose trough, long troughTime, int count);
     }
 
@@ -27,7 +30,7 @@ public class SimpleRepCounter {
     public void setOnKeyFrameListener(OnKeyFrameListener listener) { this.listener = listener; }
 
     /**
-     * 重置计数器状态
+     * Resets the counter state.
      */
     public void reset() {
         repCount = 0;
@@ -44,10 +47,13 @@ public class SimpleRepCounter {
         return repCount;
     }
 
+    /**
+     * Processes each pose frame to detect reps and capture keyframes.
+     */
     public int processPose(Pose pose, long timestamp) {
         if (pose == null) return repCount;
 
-        // 获取左右两侧关键点
+        // Get keypoints for both sides
         PoseLandmark ls = pose.getPoseLandmark(PoseLandmark.LEFT_SHOULDER);
         PoseLandmark le = pose.getPoseLandmark(PoseLandmark.LEFT_ELBOW);
         PoseLandmark lw = pose.getPoseLandmark(PoseLandmark.LEFT_WRIST);
@@ -56,7 +62,7 @@ public class SimpleRepCounter {
         PoseLandmark re = pose.getPoseLandmark(PoseLandmark.RIGHT_ELBOW);
         PoseLandmark rw = pose.getPoseLandmark(PoseLandmark.RIGHT_WRIST);
 
-        // 如果有一侧完全丢失，跳过此帧 (保证数据完整性)
+        // Skip frame if data is missing to avoid incorrect calculations
         if (ls == null || le == null || lw == null || rs == null || re == null || rw == null) {
             return repCount;
         }
@@ -64,10 +70,10 @@ public class SimpleRepCounter {
         double leftAngle = calculateAngle(ls, le, lw);
         double rightAngle = calculateAngle(rs, re, rw);
         
-        // 使用双臂平均角度作为核心判断依据
+        // Use average angle of both arms as the primary signal
         double avgAngle = (leftAngle + rightAngle) / 2.0;
 
-        // 持续追踪本个 Rep 中的极值
+        // Track extreme points within the current rep
         if (avgAngle < minAvgAngleObserved) {
             minAvgAngleObserved = avgAngle;
             bestTroughPose = pose; 
@@ -79,20 +85,22 @@ public class SimpleRepCounter {
             peakTimestamp = timestamp;
         }
 
-        // --- 核心逻辑改进：双臂均需满足基本条件 ---
-        // 1. 进入下拉状态：平均角度小于阈值
+        // State machine logic
+        // 1. Enter flexed (down) state: avg angle below flexed threshold
         if (avgAngle < FLEXED_THRESHOLD && !isDown) {
             isDown = true;
         } 
-        // 2. 回到起始状态：平均角度大于阈值，且必须处于 isDown 状态
+        // 2. Return to extended (start) state: avg angle above extended threshold while previously flexed
         else if (avgAngle > EXTENDED_THRESHOLD && isDown) {
             repCount++;
             isDown = false;
             
             if (listener != null && bestPeakPose != null && bestTroughPose != null) {
+                // Callback with peak and trough frames including original timestamps
                 listener.onRepDataCaptured(bestPeakPose, peakTimestamp, bestTroughPose, troughTimestamp, repCount);
             }
 
+            // Reset extreme tracking for the next rep
             minAvgAngleObserved = 360.0;
             maxAvgAngleObserved = 0.0;
         }

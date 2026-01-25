@@ -49,7 +49,7 @@ public class MainActivity extends AppCompatActivity {
     private SimpleRepCounter repCounter;
     private PoseRecorder recorder;
     private boolean isRecording = true;
-    private String selectedExerciseName = "未选择动作";
+    private String selectedExerciseName = "No exercise selected";
 
     private int currentImageWidth = 0;
     private int currentImageHeight = 0;
@@ -59,7 +59,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        // 1. 绑定 UI 组件
+        // 1. Bind UI Components
         viewFinder = findViewById(R.id.viewFinder);
         graphicOverlay = findViewById(R.id.graphicOverlay);
         tvDebug = findViewById(R.id.tvDebug);
@@ -74,20 +74,20 @@ public class MainActivity extends AppCompatActivity {
 
         initTTS();
 
-        // 2. 选择动作逻辑
-        String[] exercises = {"Lat Pulldown (高位下拉)", "Bicep Curls (二头弯举)", "Shoulder Press (推肩)"};
+        // 2. Exercise Selection Logic
+        String[] exercises = {"Lat Pulldown", "Bicep Curls", "Shoulder Press"};
         btnSelectExercise.setOnClickListener(v -> {
             new AlertDialog.Builder(this)
-                    .setTitle("请选择运动动作")
+                    .setTitle("Select Exercise")
                     .setItems(exercises, (dialog, which) -> {
                         selectedExerciseName = exercises[which];
-                        tvCurrentExercise.setText("当前动作: " + selectedExerciseName);
+                        tvCurrentExercise.setText("Current: " + selectedExerciseName);
                         isRecording = true;
                     })
                     .show();
         });
 
-        // 3. 重置逻辑 (Restart)
+        // 3. Reset Logic (Restart)
         btnRestart.setOnClickListener(v -> {
             if (tts != null && tts.isSpeaking()) {
                 tts.stop();
@@ -96,21 +96,22 @@ public class MainActivity extends AppCompatActivity {
             recorder.clear();
             isRecording = true;
             runOnUiThread(() -> {
-                tvDebug.setText("数据已重置，请开始运动");
+                tvDebug.setText("Data reset. Please start exercise.");
                 Toast.makeText(this, "Reset Successful", Toast.LENGTH_SHORT).show();
             });
         });
 
-        // 4. 监听关键帧
+        // 4. Listen for Keyframes
         repCounter.setOnKeyFrameListener((peak, peakTime, trough, troughTime, count) -> {
             if (!isRecording) return;
             recorder.record(new FrameData(peakTime, peak, currentImageWidth, currentImageHeight));
             recorder.record(new FrameData(troughTime, trough, currentImageWidth, currentImageHeight));
-            runOnUiThread(() -> tvDebug.setText("动作: " + selectedExerciseName + "\n计数: " + count));
+            runOnUiThread(() -> tvDebug.setText("Exercise: " + selectedExerciseName + "\nCount: " + count));
         });
 
         btnFinish.setOnClickListener(v -> finishWorkout());
 
+        // 5. Initialize Camera & AI
         PoseDetectorOptions options = new PoseDetectorOptions.Builder()
                 .setDetectorMode(PoseDetectorOptions.STREAM_MODE)
                 .build();
@@ -127,19 +128,19 @@ public class MainActivity extends AppCompatActivity {
     private void initTTS() {
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) {
-                tts.setLanguage(Locale.CHINESE);
+                tts.setLanguage(Locale.US);
             }
         });
     }
 
     /**
-     * 核心：在朗读前清洗 Markdown 标识符
+     * Clean Markdown identifiers before speaking
      */
     private String cleanTextForSpeech(String text) {
         if (text == null) return "";
-        // 正则表达式：删除所有的星号(*)、井号(#)、下划线(_)、减号(-)开头等
+        // Regex: delete all asterisks (*), hashtags (#), underscores (_), dashes (-) at start, etc.
         return text.replaceAll("[\\*#_\\-]", "") 
-                   .replaceAll("\\s+", " ") // 合并多余空格
+                   .replaceAll("\\s+", " ") // merge multiple spaces
                    .trim();
     }
 
@@ -199,33 +200,34 @@ public class MainActivity extends AppCompatActivity {
     private void finishWorkout() {
         isRecording = false;
         new AlertDialog.Builder(this)
-                .setTitle("锻炼结束")
-                .setMessage("当前动作：" + selectedExerciseName + "\n是否开始分析并朗读反馈？")
-                .setPositiveButton("确定", (dialog, which) -> requestAiFeedback(selectedExerciseName))
+                .setTitle("Workout Finished")
+                .setMessage("Current Exercise: " + selectedExerciseName + "\nData collection complete. Analyze and read feedback?")
+                .setPositiveButton("Analyze", (dialog, which) -> requestAiFeedback(selectedExerciseName))
                 .setCancelable(false)
                 .show();
     }
 
     private void requestAiFeedback(String exerciseName) {
-        tvDebug.setText("AI 教练正在生成建议并准备朗读...");
+        tvDebug.setText("AI Coach is analyzing and preparing to read...");
         List<String> summary = recorder.getSummaryFeatures();
-        String myPrompt = "你是一个专业的健身教练。请根据以下数据给出简短的建议，直接说重点。\n" +
-                "动作：" + exerciseName + "\n" +
-                "数据：" + summary.toString() + "\n" +
-                "请用中文回复，字数控制在50字以内，方便朗读。";
+        
+        String myPrompt = "You are a professional fitness coach. Please give concise advice based on the following data, speak the main points directly.\n" +
+                "Exercise: " + exerciseName + "\n" +
+                "Data: " + summary.toString() + "\n" +
+                "Please respond in English, limit the word count to under 50 words for easy reading.";
 
         AIFeedbackService.postPrompt(myPrompt, new AIFeedbackService.FeedbackCallback() {
             @Override
             public void onSuccess(String feedback) {
                 runOnUiThread(() -> {
-                    tvDebug.setText("AI 建议：\n" + feedback);
+                    tvDebug.setText("AI Coach Feedback:\n" + feedback);
                     speak(feedback);
                     recorder.clear();
                 });
             }
             @Override
             public void onFailure(String error) {
-                runOnUiThread(() -> tvDebug.setText("AI 错误：" + error));
+                runOnUiThread(() -> tvDebug.setText("AI Error: " + error));
             }
         });
     }
