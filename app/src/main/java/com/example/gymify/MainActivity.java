@@ -5,11 +5,11 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.util.Log;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.camera.core.CameraSelector;
+import androidx.camera.core.ExperimentalGetImage;
 import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.Preview;
 import androidx.camera.lifecycle.ProcessCameraProvider;
@@ -28,6 +28,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+@ExperimentalGetImage // 添加此注解以解决编译错误
 public class MainActivity extends AppCompatActivity {
 
     private PreviewView viewFinder;
@@ -37,10 +38,9 @@ public class MainActivity extends AppCompatActivity {
     private ExecutorService cameraExecutor;
     private PoseDetector poseDetector;
 
-    // 使用队友提供的 SimpleRepCounter
     private SimpleRepCounter repCounter;
     private PoseRecorder recorder;
-    private boolean isRecording = true;
+    private final boolean isRecording = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,7 +51,6 @@ public class MainActivity extends AppCompatActivity {
         graphicOverlay = findViewById(R.id.graphicOverlay);
         tvDebug = findViewById(R.id.tvDebug);
 
-        // 初始化队友的计数器
         repCounter = new SimpleRepCounter();
         recorder = PoseRecorder.getInstance();
 
@@ -69,7 +68,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    @androidx.camera.core.ExperimentalGetImage
     private void startCamera() {
         ListenableFuture<ProcessCameraProvider> cameraProviderFuture = ProcessCameraProvider.getInstance(this);
         cameraProviderFuture.addListener(() -> {
@@ -84,7 +82,9 @@ public class MainActivity extends AppCompatActivity {
                         .build();
 
                 imageAnalysis.setAnalyzer(cameraExecutor, imageProxy -> {
-                    graphicOverlay.setImageSourceInfo(imageProxy.getHeight(), imageProxy.getWidth());
+                    if (graphicOverlay != null) {
+                        graphicOverlay.setImageSourceInfo(imageProxy.getHeight(), imageProxy.getWidth());
+                    }
                     
                     android.media.Image mediaImage = imageProxy.getImage();
                     if (mediaImage != null) {
@@ -99,8 +99,10 @@ public class MainActivity extends AppCompatActivity {
                 });
 
                 CameraSelector cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA;
-                cameraProvider.unbindAll();
-                cameraProvider.bindToLifecycle(this, cameraSelector, preview, imageAnalysis);
+                if (cameraProvider != null) {
+                    cameraProvider.unbindAll();
+                    cameraProvider.bindToLifecycle(this, cameraSelector, preview, imageAnalysis);
+                }
             } catch (ExecutionException | InterruptedException e) {
                 Log.e("GymAI", "Camera start failed", e);
             }
@@ -112,17 +114,20 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // 1. 更新绘制层
-        runOnUiThread(() -> graphicOverlay.updatePose(pose));
+        runOnUiThread(() -> {
+            if (graphicOverlay != null) {
+                graphicOverlay.updatePose(pose);
+            }
+        });
 
-        // 2. 逻辑分发
         if (isRecording) {
-            // 调用队友的 SimpleRepCounter 逻辑
             int count = repCounter.processPose(pose);
             recorder.record(pose);
 
             runOnUiThread(() -> {
-                tvDebug.setText("Rep Count: " + count + "\nStatus: High Intensity Tracking");
+                if (tvDebug != null) {
+                    tvDebug.setText("Rep Count: " + count + "\nStatus: Tracking Active");
+                }
             });
         }
     }
