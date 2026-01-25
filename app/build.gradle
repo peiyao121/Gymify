@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.ihavenoidea.gymify'
+    namespace 'com.example.gymify'
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.ihavenoidea.gymify"
+        applicationId "com.example.gymify"
         minSdk 24
         targetSdk 34
         versionCode 3
