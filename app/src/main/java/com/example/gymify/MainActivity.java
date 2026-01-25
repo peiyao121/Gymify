@@ -31,13 +31,14 @@ import java.util.concurrent.Executors;
 public class MainActivity extends AppCompatActivity {
 
     private PreviewView viewFinder;
-    private GraphicOverlay graphicOverlay; // 新增
+    private GraphicOverlay graphicOverlay;
     private TextView tvDebug;
     
     private ExecutorService cameraExecutor;
     private PoseDetector poseDetector;
 
-    private RepCounter repCounter;
+    // 使用队友提供的 SimpleRepCounter
+    private SimpleRepCounter repCounter;
     private PoseRecorder recorder;
     private boolean isRecording = true;
 
@@ -47,10 +48,11 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         viewFinder = findViewById(R.id.viewFinder);
-        graphicOverlay = findViewById(R.id.graphicOverlay); // 初始化
+        graphicOverlay = findViewById(R.id.graphicOverlay);
         tvDebug = findViewById(R.id.tvDebug);
 
-        repCounter = new RepCounter();
+        // 初始化队友的计数器
+        repCounter = new SimpleRepCounter();
         recorder = PoseRecorder.getInstance();
 
         PoseDetectorOptions options = new PoseDetectorOptions.Builder()
@@ -78,11 +80,10 @@ public class MainActivity extends AppCompatActivity {
 
                 ImageAnalysis imageAnalysis = new ImageAnalysis.Builder()
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                        .setTargetRotation(getWindowManager().getDefaultDisplay().getRotation()) // 设置旋转
+                        .setTargetRotation(getWindowManager().getDefaultDisplay().getRotation())
                         .build();
 
                 imageAnalysis.setAnalyzer(cameraExecutor, imageProxy -> {
-                    // 传递图像尺寸给绘制层，用于坐标计算
                     graphicOverlay.setImageSourceInfo(imageProxy.getHeight(), imageProxy.getWidth());
                     
                     android.media.Image mediaImage = imageProxy.getImage();
@@ -111,16 +112,17 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // 1. 更新绘制层 (UI 线程)
+        // 1. 更新绘制层
         runOnUiThread(() -> graphicOverlay.updatePose(pose));
 
         // 2. 逻辑分发
         if (isRecording) {
-            int count = repCounter.processFrame(pose, "LAT_PULLDOWN");
+            // 调用队友的 SimpleRepCounter 逻辑
+            int count = repCounter.processPose(pose);
             recorder.record(pose);
 
             runOnUiThread(() -> {
-                tvDebug.setText("Rep Count: " + count + "\nStatus: Analyzing Form...");
+                tvDebug.setText("Rep Count: " + count + "\nStatus: High Intensity Tracking");
             });
         }
     }
