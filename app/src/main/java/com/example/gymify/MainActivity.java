@@ -127,7 +127,13 @@ public class MainActivity extends AppCompatActivity {
                     .setAdapter(adapter, (dialog, which) -> {
                         selectedExerciseName = "Lat Pulldown";
                         tvCurrentExercise.setText("Current: " + selectedExerciseName);
+                        
+                        // FIX: Clear old data when selecting a new session
+                        recorder.clear();
+                        repCounter.reset();
+                        
                         isRecording = true;
+                        tvDebug.setText("New session started. Ready!");
                     })
                     .show();
         });
@@ -224,11 +230,10 @@ public class MainActivity extends AppCompatActivity {
                     }
                 });
 
-                // Use the tracked lensFacing
                 CameraSelector cameraSelector = new CameraSelector.Builder()
                         .requireLensFacing(lensFacing)
                         .build();
-
+                
                 cameraProvider.unbindAll();
                 cameraProvider.bindToLifecycle(this, cameraSelector, preview, imageAnalysis);
             } catch (ExecutionException | InterruptedException e) {
@@ -244,11 +249,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void finishWorkout() {
+        // FIX: Check if we actually recorded anything before showing the dialog
+        if (recorder.getSummaryFeatures().isEmpty()) {
+            Toast.makeText(this, "No workout data captured yet!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         isRecording = false;
         new AlertDialog.Builder(this)
                 .setTitle("Workout Finished")
                 .setMessage("Data collection complete. Analyze and hear your feedback?")
                 .setPositiveButton("Analyze", (dialog, which) -> requestAiFeedback(selectedExerciseName))
+                .setNegativeButton("Cancel", (dialog, which) -> isRecording = true)
                 .setCancelable(false)
                 .show();
     }
@@ -257,7 +269,6 @@ public class MainActivity extends AppCompatActivity {
         tvDebug.setText("AI Coach is formulating your feedback...");
         List<String> summary = recorder.getSummaryFeatures();
         
-        // Revised Prompt: Focusing on natural human-like feedback instead of raw data reporting
         String myPrompt = "Role: You are an encouraging human fitness coach. \n" +
                 "Instruction: Analyze the workout data below for " + exerciseName + ". \n" +
                 "Constraint: Speak in natural, plain English. Do NOT list raw numbers or coordinates. \n" +
@@ -271,12 +282,15 @@ public class MainActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     tvDebug.setText("Coach Feedback:\n" + feedback);
                     speak(feedback);
-                    recorder.clear();
+                    recorder.clear(); // Clear after successful feedback
                 });
             }
             @Override
             public void onFailure(String error) {
-                runOnUiThread(() -> tvDebug.setText("AI Error: " + error));
+                runOnUiThread(() -> {
+                    tvDebug.setText("AI Error: " + error);
+                    isRecording = true; // Resume recording if AI fails
+                });
             }
         });
     }
