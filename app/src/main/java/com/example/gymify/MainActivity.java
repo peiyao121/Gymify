@@ -5,7 +5,9 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.util.Log;
+import android.view.View;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -20,6 +22,9 @@ import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.camera.view.PreviewView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.mlkit.vision.common.InputImage;
@@ -65,9 +70,18 @@ public class MainActivity extends AppCompatActivity {
         tvDebug = findViewById(R.id.tvDebug);
         tvCurrentExercise = findViewById(R.id.tvCurrentExercise);
         
+        LinearLayout header = findViewById(R.id.header);
         Button btnFinish = findViewById(R.id.btnFinish);
         Button btnSelectExercise = findViewById(R.id.btnSelectExercise);
         Button btnRestart = findViewById(R.id.btnRestart); 
+
+        // --- NEW: Handle System Bars (Status Bar & Navigation Bar) for full-screen display ---
+        ViewCompat.setOnApplyWindowInsetsListener(header, (v, windowInsets) -> {
+            Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            // Apply the status bar height as top padding to prevent UI from overlapping
+            v.setPadding(v.getPaddingLeft(), insets.top, v.getPaddingRight(), v.getPaddingBottom());
+            return windowInsets;
+        });
 
         recorder = PoseRecorder.getInstance();
         repCounter = new SimpleRepCounter();
@@ -133,15 +147,9 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    /**
-     * Clean Markdown identifiers before speaking
-     */
     private String cleanTextForSpeech(String text) {
         if (text == null) return "";
-        // Regex: delete all asterisks (*), hashtags (#), underscores (_), dashes (-) at start, etc.
-        return text.replaceAll("[\\*#_\\-]", "") 
-                   .replaceAll("\\s+", " ") // merge multiple spaces
-                   .trim();
+        return text.replaceAll("[\\*#_\\-]", "").replaceAll("\\s+", " ").trim();
     }
 
     private void speak(String text) {
@@ -210,7 +218,6 @@ public class MainActivity extends AppCompatActivity {
     private void requestAiFeedback(String exerciseName) {
         tvDebug.setText("AI Coach is analyzing and preparing to read...");
         List<String> summary = recorder.getSummaryFeatures();
-        
         String myPrompt = "You are a professional fitness coach. Please give concise advice based on the following data, speak the main points directly.\n" +
                 "Exercise: " + exerciseName + "\n" +
                 "Data: " + summary.toString() + "\n" +
