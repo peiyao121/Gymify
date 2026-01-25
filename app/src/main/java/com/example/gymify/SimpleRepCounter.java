@@ -26,6 +26,24 @@ public class SimpleRepCounter {
     private OnKeyFrameListener listener;
     public void setOnKeyFrameListener(OnKeyFrameListener listener) { this.listener = listener; }
 
+    /**
+     * 重置计数器状态
+     */
+    public void reset() {
+        repCount = 0;
+        isDown = false;
+        bestPeakPose = null;
+        bestTroughPose = null;
+        peakTimestamp = 0;
+        troughTimestamp = 0;
+        minAvgAngleObserved = 360.0;
+        maxAvgAngleObserved = 0.0;
+    }
+
+    public int getRepCount() {
+        return repCount;
+    }
+
     public int processPose(Pose pose, long timestamp) {
         if (pose == null) return repCount;
 
