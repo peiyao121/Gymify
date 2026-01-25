@@ -310,6 +310,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         if (tts != null) { tts.stop(); tts.shutdown(); }
+        if (recorder != null) recorder.clear();
+        if (repCounter != null) repCounter.reset();
         super.onDestroy();
     }
 
