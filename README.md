@@ -16,7 +16,7 @@ Gymify is an intelligent Android application designed to track your workout form
 ## 🛠 Tech Stack
 
 *   **Language**: Java
-*   **AI Engine**: [Google ML Kit Pose Detection](https://developers.google.com/ml-kit/vision/pose-detection)
+*   **AI Engine**: [Google ML Kit Pose Detection](https://developers.google.com/ml-kit/vision/pose-detection) and gpt-oss-120b from *AI at the edge of innovation* hackathon.
 *   **Camera API**: [Android CameraX](https://developer.android.com/tracking/camerax)
 *   **LLM Integration**: Custom AI Feedback Service for movement analysis.
 *   **UI Framework**: Android Material Design Components
@@ -26,7 +26,7 @@ Gymify is an intelligent Android application designed to track your workout form
 
 To get started with Gymify, follow these steps to install the application:
 
-1.  **Download the APK**: Obtain the latest `app-release.apk` from our distribution channel or releases page.
+1.  **Download the APK**: Obtain the latest `release` apk from our distribution channel or releases page.
 2.  **Enable Unknown Sources**: If you haven't installed apps outside the Play Store before, go to your phone's **Settings > Security** and enable **"Install unknown apps"** for your browser or file manager.
 3.  **Install the App**:
     *   Locate the downloaded APK file on your device.
