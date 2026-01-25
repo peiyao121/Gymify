@@ -26,7 +26,7 @@ Gymify is an intelligent Android application designed to track your workout form
 
 To get started with Gymify, follow these steps to install the application:
 
-1.  **Download the APK**: Obtain the latest `app-release.apk` from our distribution channel or releases page.
+1.  **Download the APK**: Obtain the latest `release` apk from our distribution channel or releases page.
 2.  **Enable Unknown Sources**: If you haven't installed apps outside the Play Store before, go to your phone's **Settings > Security** and enable **"Install unknown apps"** for your browser or file manager.
 3.  **Install the App**:
     *   Locate the downloaded APK file on your device.
