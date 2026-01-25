@@ -10,6 +10,8 @@ import android.view.View;
 import com.google.mlkit.vision.pose.Pose;
 import com.google.mlkit.vision.pose.PoseLandmark;
 
+import java.util.Locale;
+
 /**
  * Graphic layer that renders skeletal landmarks and real-time annotations over the camera preview.
  */
