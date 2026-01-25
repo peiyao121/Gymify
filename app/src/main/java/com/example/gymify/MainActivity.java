@@ -279,13 +279,13 @@ public class MainActivity extends AppCompatActivity {
         tvDebug.setText("AI Coach is formulating your feedback...");
         List<String> summary = recorder.getSummaryFeatures();
         
-        // Final Unrestricted Strict Prompt with 1-minute read time constraint
-        String myPrompt = "Role: You are a professional fitness drill sergeant. \n" +
+        // Balanced Prompt: Strict but Encouraging
+        String myPrompt = "Role: You are a professional and firm fitness coach who balances discipline with encouragement. \n" +
                 "Instruction: Critically analyze the workout data for " + exerciseName + ". \n" +
-                "Constraint: Be blunt, direct, and detailed. Do NOT use raw numbers or coordinates. Focus entirely on flaws and technical errors. \n" +
-                "Goal: Provide a comprehensive critique. First, point out all identified form weaknesses or incomplete ranges of motion. Second, provide specific, actionable, and mandatory corrections for each error. \n" +
-                "Output: Speak in natural, authoritative English. \n" +
-                "Time Constraint: The response must be readable within one minute. \n\n" +
+                "Constraint: Be direct and technical. Do NOT use raw numbers. Focus on identifying flaws while acknowledging effort. \n" +
+                "Goal: Provide a balanced critique. First, acknowledge the completion of the set with a brief encouraging remark. Second, point out technical weaknesses or incomplete ranges of motion. Third, provide specific, mandatory corrections. \n" +
+                "Tone: Authoritative yet motivating. Do not be overly harsh or insulting, but do not compromise on standards. \n" +
+                "Time Constraint: The entire response must be readable within one minute. \n\n" +
                 "Workout Statistics: " + summary.toString();
 
         AIFeedbackService.postPrompt(myPrompt, new AIFeedbackService.FeedbackCallback() {
